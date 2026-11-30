@@ -2,6 +2,7 @@
 name = "family-tree-server"
 version = "0.2.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 
 [dependencies]
 argon2 = "0.6.0"

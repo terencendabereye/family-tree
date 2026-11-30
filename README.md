@@ -56,3 +56,6 @@ npm run build:web                    # dist-web/, embedded into the server binar
 cargo test -p family-tree-server     # API tests
 node e2e/web.mjs                     # 3 people at once in Microsoft Edge (server must be running on :8080)
 ```
+
+## Licence
+GNU General Public License v3.0 or later — see [LICENSE](LICENSE).

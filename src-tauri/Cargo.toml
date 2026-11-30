@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Family tree database and visualiser"
 authors = ["terencendabereye"]
 edition = "2021"
+license = "GPL-3.0-or-later"
 
 [lib]
 name = "family_tree_lib"
