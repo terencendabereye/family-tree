@@ -95,8 +95,10 @@ pub fn export(svg: &str, out: &Path, o: &PosterOptions) -> R<PosterReport> {
             let t = parse(svg)?;
             let (w, h) = (t.size().width(), t.size().height());
             let mut s = o.scale.clamp(0.25, 8.0);
-            if w * h * s * s > MAX_PIXELS {
-                s = (MAX_PIXELS / (w * h)).sqrt();
+            // a small server can lower the limit (each pixel needs 4 bytes while rendering)
+            let max = std::env::var("FT_MAX_PNG_MEGAPIXELS").ok().and_then(|v| v.parse::<f32>().ok()).map(|m| m * 1e6).unwrap_or(MAX_PIXELS);
+            if w * h * s * s > max {
+                s = (max / (w * h)).sqrt();
             }
             let (pw, ph) = ((w * s).ceil() as u32, (h * s).ceil() as u32);
             let Some(mut pixmap) = resvg::tiny_skia::Pixmap::new(pw.max(1), ph.max(1)) else {

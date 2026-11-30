@@ -1,10 +1,18 @@
-# On the VPS:  cp .env.example .env  (set DOMAIN), then  docker compose up -d --build
+# On the VPS:  cp .env.example .env  (set DOMAIN), then  docker compose up -d
+# The image is built by GitHub Actions; update with  docker compose pull && docker compose up -d
+# (to build it yourself instead, on a machine with 4 GB+ memory: docker compose build)
 # Caddy gets a free HTTPS certificate for DOMAIN automatically (ports 80 and 443 must be open
 # and DOMAIN's DNS must point at this server).
 services:
   app:
+    image: ghcr.io/terencendabereye/family-tree:latest
     build: ..
+    pull_policy: always
     restart: unless-stopped
+    environment:
+      # keep poster PNGs within a small server's memory (megapixels)
+      FT_MAX_PNG_MEGAPIXELS: "25"
+    mem_limit: 400m
     volumes:
       - ft_data:/data
     expose:

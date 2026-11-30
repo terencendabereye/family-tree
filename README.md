@@ -38,13 +38,18 @@ The same app runs as a website: `server/` is a Rust (axum) server with the web U
 - **To the desktop app**: *⋯ → Download for the desktop app* gives a backup zip; in the desktop app use *Restore a backup…*. GEDCOM export works too. A desktop backup zip can be uploaded the other way.
 
 ### Deploy on a VPS (Docker)
-Needs Docker with the compose plugin, a domain name pointing at the server, and ports 80/443 open.
+Needs Docker with the compose plugin, a domain name pointing at the server, and ports 80/443 open. A 512 MB VPS is enough to *run* it; the image is built by GitHub Actions (`.github/workflows/docker.yml`) and published as `ghcr.io/terencendabereye/family-tree`, so the server never builds anything.
 ```
-git clone <this repo> family-tree && cd family-tree/deploy
+git clone https://github.com/terencendabereye/family-tree.git && cd family-tree/deploy
 cp .env.example .env        # set DOMAIN=family.yourdomain.com
-docker compose up -d --build
+docker compose up -d
 ```
-Caddy fetches an HTTPS certificate automatically. Open `https://<DOMAIN>` and create the administrator account straight away. Data lives in the Docker volume `ft_data` (`server.db` with accounts, `trees/<id>/` per family, each with a daily database copy in `backups/`). Back it up with `docker compose cp app:/data ./family-tree-backup`. Update: `git pull && docker compose up -d --build`.
+Caddy fetches an HTTPS certificate automatically. Open `https://<DOMAIN>` and create the administrator account straight away. Data lives in the Docker volume `ft_data` (`server.db` with accounts, `trees/<id>/` per family, each with a daily database copy in `backups/`). Back it up with `docker compose cp app:/data ./family-tree-backup`. Update: `docker compose pull && docker compose up -d`.
+
+On a 512 MB server, add some swap so large photo uploads can't run it out of memory:
+```
+fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
 
 Without Docker: build `npm run build:web` then `cargo build --release -p family-tree-server` (on Linux) and run `target/release/family-tree-server` behind any HTTPS reverse proxy. Settings: `FT_DATA` (data folder, default `./data`), `FT_ADDR` (default `0.0.0.0:8080`). Cookies are HTTPS-only; for a quick local try over plain http set `FT_INSECURE_COOKIES=1`.
 
