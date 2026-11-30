@@ -1,0 +1,23 @@
+[package]
+name = "family-tree-core"
+version = "0.2.0"
+edition = "2021"
+description = "Family tree data, GEDCOM, media, posters and backups (shared by the desktop app and the web server)"
+
+[lib]
+name = "ft_core"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
+encoding_rs = "0.8.44"
+sha2 = "0.11.2"
+resvg = "0.45"
+svg2pdf = "0.13.0"
+pdf-writer = "0.12"
+zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

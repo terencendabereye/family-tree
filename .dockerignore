@@ -1,0 +1,9 @@
+node_modules
+target
+src-tauri/target
+src-tauri/gen
+dist
+dist-web
+data
+e2e
+.git

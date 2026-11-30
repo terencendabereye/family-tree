@@ -1,0 +1,25 @@
+[package]
+name = "family-tree-server"
+version = "0.2.0"
+edition = "2021"
+
+[dependencies]
+argon2 = "0.6.0"
+axum = { version = "0.8", features = ["multipart", "macros"] }
+family-tree-core = { path = "../core" }
+mime_guess = "2.0.5"
+rand = "0.8"
+rusqlite = { version = "0.43", features = ["bundled"] }
+rust-embed = "8.14.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11"
+tokio = { version = "1.54.1", features = ["full"] }
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
+zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tempfile = "3.27.0"
+tower = { version = "0.5.3", features = ["util"] }
