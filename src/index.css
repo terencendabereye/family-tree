@@ -1233,3 +1233,190 @@ button.rel:hover {
     min-width: 150px;
   }
 }
+
+/* ---------- phones ---------- */
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+.topbar.narrow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 6px 0;
+  min-height: 0;
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.mrow .tree-title {
+  min-width: 0;
+  font-size: 16px;
+  padding: 0 4px;
+}
+.mrow .page-tabs {
+  flex: none;
+}
+.mrow .view-select {
+  flex: 1;
+  min-width: 0 !important;
+  margin: 0 2px 4px 6px;
+}
+.msearch .fui-Combobox {
+  width: 100%;
+  min-width: 0;
+}
+.fab {
+  position: absolute !important;
+  right: 16px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  min-width: 56px !important;
+  z-index: 4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.is-narrow .status {
+  left: 12px;
+  right: 84px;
+  bottom: 14px;
+  font-size: 12px;
+}
+.is-narrow .status:empty {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* start / families / sign in */
+  .start {
+    padding: 12px;
+    align-items: start;
+  }
+  .start-card {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+    padding: 22px 18px 18px;
+    box-shadow: none;
+  }
+  .start-card .row {
+    flex-wrap: wrap;
+  }
+  .user-name {
+    display: none;
+  }
+  .families h1 {
+    font-size: 20px;
+  }
+  .start-actions .fui-Button {
+    flex: 1 1 100%;
+  }
+
+  /* forms: one column */
+  .grid2,
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .link-row,
+  .link-row.add {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .member-row {
+    flex-wrap: wrap;
+  }
+  .member-row .fui-Dropdown {
+    width: auto !important;
+    flex: 1 1 160px;
+  }
+  .fui-DialogSurface {
+    max-height: 100dvh !important;
+  }
+
+  /* people: name and born only */
+  .people-bar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .people-filter {
+    width: 100%;
+  }
+  .table {
+    margin: 0 8px 8px;
+  }
+  .tr {
+    grid-template-columns: minmax(0, 1fr) 96px !important;
+    padding: 0 6px;
+  }
+  .tr > :nth-child(n + 3) {
+    display: none;
+  }
+
+  /* photos */
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+    padding: 0 8px 8px;
+  }
+
+  /* photo viewer: picture on top, details below */
+  .fui-DialogSurface.viewer {
+    width: 100vw !important;
+    height: 100dvh !important;
+    border-radius: 0;
+  }
+  .viewer-body {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 42dvh minmax(0, 1fr);
+  }
+  .viewer-side {
+    padding: 12px 14px;
+  }
+  .crop-stage {
+    max-width: 100%;
+  }
+
+  /* profile fills the screen */
+  .profile-head {
+    padding: 12px 8px 10px 14px;
+  }
+  .profile-body {
+    padding: 4px 14px 90px;
+  }
+  .facts > div {
+    grid-template-columns: 96px 1fr;
+  }
+}
+/* touch screens: tooltips would stay stuck after a tap */
+@media (hover: none) {
+  .fui-Tooltip__content {
+    display: none !important;
+  }
+}
+@media (max-width: 760px) {
+  .fui-DialogSurface .row {
+    flex-wrap: wrap;
+  }
+  .fui-DialogSurface .row > .fui-Button {
+    flex: 1 1 auto;
+  }
+  .fui-DialogSurface .row > .fui-Dropdown,
+  .fui-DialogSurface .row > .fui-Input {
+    flex: 1 1 100%;
+  }
+  .tbody > div {
+    margin-bottom: 84px;
+  }
+  .families h1 {
+    white-space: nowrap;
+  }
+  .families .row > .grow {
+    min-width: 0;
+  }
+  .media-grid,
+  .photos-page {
+    padding-bottom: 84px;
+  }
+}

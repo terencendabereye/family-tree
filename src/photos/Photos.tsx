@@ -238,7 +238,7 @@ function CropDialog({ open, media, person, act, onClose }: { open: boolean; medi
   const [box, setBox] = useState(start);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; bx: number; by: number } | null>(null);
-  const view = 420;
+  const view = Math.min(420, window.innerWidth - 72);
   const k = view / Math.max(w, h);
   const clamp = (b: typeof box) => ({ side: b.side, x: Math.min(Math.max(0, b.x), w - b.side), y: Math.min(Math.max(0, b.y), h - b.side) });
 

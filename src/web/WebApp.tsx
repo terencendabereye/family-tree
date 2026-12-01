@@ -27,6 +27,7 @@ import {
   ShieldPersonRegular,
   SignOutRegular,
   SparkleRegular,
+  ShareRegular,
 } from '@fluentui/react-icons';
 import { errorText, type ImportReport } from '../api';
 import { pickFiles, setWebTree } from '../platform';
@@ -257,8 +258,8 @@ function Families(props: { user: User; invite: string | null; onOpen: (f: Family
           <img src="/app-icon.svg" alt="" className="start-logo small" />
           <h1 className="grow">Family Tree</h1>
           <Tooltip content="Your account" relationship="label">
-            <Button appearance="subtle" icon={<PersonRegular />} onClick={() => setAccount(true)}>
-              {props.user.displayName}
+            <Button appearance="subtle" icon={<PersonRegular />} onClick={() => setAccount(true)} aria-label="Your account">
+              <span className="user-name">{props.user.displayName}</span>
             </Button>
           </Tooltip>
           {props.user.isAdmin && (
@@ -458,6 +459,15 @@ function MembersDialog(props: { open: boolean; family: Family; me: User; onClose
                     >
                       {copied ? 'Copied' : 'Copy'}
                     </Button>
+                    {'share' in navigator && (
+                      <Button
+                        appearance="primary"
+                        icon={<ShareRegular />}
+                        onClick={() => navigator.share({ title: `Join ${family.name}`, text: `You're invited to our family tree, ${family.name}:`, url: link }).catch(() => {})}
+                      >
+                        Share…
+                      </Button>
+                    )}
                   </div>
                 )}
                 <div className="row">

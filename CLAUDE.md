@@ -15,6 +15,7 @@ Family tree app in two forms from one codebase: offline Windows desktop app (Tau
 - Journal rows carry `user_id`; undo/redo are per user and refuse when the rows changed since (`still_matches`). Desktop uses user `None`.
 - Clients poll `tree_version` every 4 s and reload when it changes (skipped while a dialog/editor field is focused).
 - Restoring a backup on the server clears its undo history.
+- Phones (≤760 px, `useNarrow`): two-row header (back, title, search, undo, ⋯ / tabs + view), round Add button, tree opens at 50 % at the top, press-and-hold = right-click menu (opened after the release click, else Fluent closes it at once), bigger + handles, People shows name + born only, one-column forms, tooltips hidden on touch screens. `node e2e/mobile.mjs` screenshots every screen at 390×844 and flags anything wider than the screen.
 - Invitation links work once; registering with one consumes it (the client must not accept it again).
 
 ## Layout

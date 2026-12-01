@@ -214,9 +214,7 @@ await step('phone-sized screen', async () => {
   await bob.setViewportSize({ width: 390, height: 800 });
   await bob.waitForTimeout(500);
   await bob.screenshot({ path: join(shots, '05-phone-before.png') });
-  await bob.getByRole('button', { name: /Fit to window/ }).click();
-  await bob.waitForTimeout(600);
-  await card(bob, 'Daniel').click();
+  await bob.evaluate(() => [...document.querySelectorAll('[data-person]')].find((e) => e.textContent.includes('Daniel')).dispatchEvent(new MouseEvent('click', { bubbles: true })));
   await bob.locator('.profile').waitFor();
   await bob.screenshot({ path: join(shots, '05-phone.png') });
 });

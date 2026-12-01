@@ -39,9 +39,12 @@ import {
   ArrowExportRegular,
   SaveRegular,
   FolderRegular,
+  ArrowLeftRegular,
+  SearchRegular,
 } from '@fluentui/react-icons';
 import { pickSave as save } from './dialogs';
 import { ExportDialog } from './ExportDialog';
+import { useNarrow } from './useNarrow';
 import { api, errorText, type History, type Relation, type TreeInfo } from './api';
 import { layoutTree } from './layout/layout';
 import { selectView, type ViewMode } from './layout/view';
@@ -79,6 +82,8 @@ export function TreeScreen({
   onMembers?: () => void;
 }) {
   const canEdit = role !== 'viewer';
+  const narrow = useNarrow();
+  const [searching, setSearching] = useState(false);
   const [data, setData] = useState<TreeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -373,18 +378,144 @@ export function TreeScreen({
   const menuPerson = menu ? people.get(menu.id) : undefined;
   const deletePerson = confirmDelete != null ? people.get(confirmDelete) : undefined;
 
+  const viewSelect = (
+    <Dropdown
+      className="view-select"
+      aria-label="View"
+      value={mode === 'all' ? VIEW_LABEL.all : VIEW_LABEL[mode].replace('…', ` ${displayName(people.get(focus ?? -1))}`)}
+      selectedOptions={[mode]}
+      onOptionSelect={(_, d) => {
+        const m = d.optionValue as ViewMode;
+        setMode(m);
+        if (m !== 'all') setFocus(selected ?? focus ?? data.people[0]?.id ?? null);
+      }}
+    >
+      {(Object.keys(VIEW_LABEL) as ViewMode[]).map((m) => (
+        <Option key={m} value={m}>
+          {VIEW_LABEL[m].replace('…', '')}
+        </Option>
+      ))}
+    </Dropdown>
+  );
+  const searchBox = (autoFocus: boolean) => (
+    <Combobox
+      className="search"
+      placeholder="Search people, places, stories"
+      freeform
+      autoFocus={autoFocus}
+      value={query}
+      onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+      onOptionSelect={(_, d) => {
+        if (d.optionValue) goTo(Number(d.optionValue));
+        setQuery('');
+        setSearching(false);
+      }}
+      aria-label="Search"
+    >
+      {hits.map((id) => {
+        const p = people.get(id);
+        if (!p) return null;
+        return (
+          <Option key={id} value={String(id)} text={displayName(p)}>
+            <span>
+              {displayName(p)} <span className="muted">{lifeYears(p)}</span>
+            </span>
+          </Option>
+        );
+      })}
+    </Combobox>
+  );
+  const tabs = (
+    <TabList size="small" selectedValue={page} onTabSelect={(_, d) => setPage(d.value as 'tree' | 'people' | 'photos')} className="page-tabs">
+      <Tab value="tree">Tree</Tab>
+      <Tab value="people">People</Tab>
+      <Tab value="photos">Photos</Tab>
+    </TabList>
+  );
+  const moreMenu = (
+    <Menu>
+      <MenuTrigger disableButtonEnhancement>
+        <Tooltip content="Export, back up and more" relationship="label">
+          <Button appearance="subtle" icon={<MoreHorizontalRegular />} aria-label="More" />
+        </Tooltip>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList>
+          {narrow && canEdit && (
+            <MenuItem icon={<ArrowRedoRegular />} disabled={!history.redo} onClick={() => doUndo(true)}>
+              {history.redo ? `Redo: ${history.redo}` : 'Nothing to redo'}
+            </MenuItem>
+          )}
+          {narrow && page === 'tree' && (
+            <MenuItem icon={<FullScreenMaximizeRegular />} onClick={() => canvas.current?.fit()}>
+              Show the whole tree
+            </MenuItem>
+          )}
+          <MenuItem icon={<ArrowExportRegular />} onClick={() => setExportOpen(true)}>
+            Export poster or GEDCOM…
+          </MenuItem>
+          <MenuItem icon={<SaveRegular />} onClick={backupNow}>
+            {IS_WEB ? 'Download for the desktop app (backup zip)' : 'Back up to a file…'}
+          </MenuItem>
+          {onMembers && (
+            <MenuItem icon={<PeopleTeamRegular />} onClick={onMembers}>
+              Family members and sharing…
+            </MenuItem>
+          )}
+          {!IS_WEB && (
+          <MenuItem
+            icon={<FolderRegular />}
+            onClick={() =>
+              api
+                .treeFolder()
+                .then(api.revealPath)
+                .catch((e) => setError(errorText(e)))
+            }
+          >
+            Show the tree's folder
+          </MenuItem>
+          )}
+        </MenuList>
+      </MenuPopover>
+    </Menu>
+  );
+
   return (
-    <div className="tree-screen">
+    <div className={`tree-screen${narrow ? ' is-narrow' : ''}`}>
+      {narrow ? (
+        <header className="topbar narrow">
+          <div className="mrow">
+            <Button appearance="subtle" icon={<ArrowLeftRegular />} aria-label="Close this tree" onClick={onClose} />
+            {searching ? (
+              <>
+                <div className="grow msearch">{searchBox(true)}</div>
+                <Button appearance="subtle" onClick={() => (setSearching(false), setQuery(''))}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className="tree-title grow">{data.name}</div>
+                <Button appearance="subtle" icon={<SearchRegular />} aria-label="Search" onClick={() => setSearching(true)} />
+                {canEdit && (
+                  <Button appearance="subtle" icon={<ArrowUndoRegular />} aria-label={history.undo ? `Undo: ${history.undo}` : 'Nothing to undo'} disabled={!history.undo} onClick={() => doUndo(false)} />
+                )}
+                {moreMenu}
+              </>
+            )}
+          </div>
+          <div className="mrow">
+            {tabs}
+            {page === 'tree' && viewSelect}
+          </div>
+        </header>
+      ) : (
       <header className="topbar">
         <div className="tree-title" title={info.path}>
           {data.name}
           <span className="muted"> · {data.people.length} people</span>
         </div>
-        <TabList size="small" selectedValue={page} onTabSelect={(_, d) => setPage(d.value as 'tree' | 'people' | 'photos')} className="page-tabs">
-          <Tab value="tree">Tree</Tab>
-          <Tab value="people">People</Tab>
-          <Tab value="photos">Photos</Tab>
-        </TabList>
+        {tabs}
         <Toolbar size="small" className="toolbar">
           {canEdit && (
             <Button appearance="primary" size="small" icon={<PersonAddRegular />} onClick={() => setAddReq({ relation: 'none', anchor: null })}>
@@ -394,23 +525,7 @@ export function TreeScreen({
           <ToolbarDivider />
           {page === 'tree' && (
             <>
-              <Dropdown
-                className="view-select"
-                aria-label="View"
-                value={mode === 'all' ? VIEW_LABEL.all : VIEW_LABEL[mode].replace('…', ` ${displayName(people.get(focus ?? -1))}`)}
-                selectedOptions={[mode]}
-                onOptionSelect={(_, d) => {
-                  const m = d.optionValue as ViewMode;
-                  setMode(m);
-                  if (m !== 'all') setFocus(selected ?? focus ?? data.people[0]?.id ?? null);
-                }}
-              >
-                {(Object.keys(VIEW_LABEL) as ViewMode[]).map((m) => (
-                  <Option key={m} value={m}>
-                    {VIEW_LABEL[m].replace('…', '')}
-                  </Option>
-                ))}
-              </Dropdown>
+              {viewSelect}
               {mode !== 'all' && mode !== 'descendants' && (
                 <label className="gen">
                   Up
@@ -426,30 +541,7 @@ export function TreeScreen({
               <ToolbarDivider />
             </>
           )}
-          <Combobox
-            className="search"
-            placeholder="Search people, places, stories"
-            freeform
-            value={query}
-            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            onOptionSelect={(_, d) => {
-              if (d.optionValue) goTo(Number(d.optionValue));
-              setQuery('');
-            }}
-            aria-label="Search"
-          >
-            {hits.map((id) => {
-              const p = people.get(id);
-              if (!p) return null;
-              return (
-                <Option key={id} value={String(id)} text={displayName(p)}>
-                  <span>
-                    {displayName(p)} <span className="muted">{lifeYears(p)}</span>
-                  </span>
-                </Option>
-              );
-            })}
-          </Combobox>
+          {searchBox(false)}
           <ToolbarDivider />
           <Tooltip content={history.undo ? `Undo: ${history.undo} (Ctrl+Z)` : 'Nothing to undo'} relationship="label">
             <Button appearance="subtle" icon={<ArrowUndoRegular />} disabled={!history.undo} onClick={() => doUndo(false)} />
@@ -472,46 +564,13 @@ export function TreeScreen({
             </>
           )}
           <ToolbarDivider />
-          <Menu>
-            <MenuTrigger disableButtonEnhancement>
-              <Tooltip content="Export, back up and more" relationship="label">
-                <Button appearance="subtle" icon={<MoreHorizontalRegular />} aria-label="More" />
-              </Tooltip>
-            </MenuTrigger>
-            <MenuPopover>
-              <MenuList>
-                <MenuItem icon={<ArrowExportRegular />} onClick={() => setExportOpen(true)}>
-                  Export poster or GEDCOM…
-                </MenuItem>
-                <MenuItem icon={<SaveRegular />} onClick={backupNow}>
-                  {IS_WEB ? 'Download for the desktop app (backup zip)' : 'Back up to a file…'}
-                </MenuItem>
-                {onMembers && (
-                  <MenuItem icon={<PeopleTeamRegular />} onClick={onMembers}>
-                    Family members and sharing…
-                  </MenuItem>
-                )}
-                {!IS_WEB && (
-                <MenuItem
-                  icon={<FolderRegular />}
-                  onClick={() =>
-                    api
-                      .treeFolder()
-                      .then(api.revealPath)
-                      .catch((e) => setError(errorText(e)))
-                  }
-                >
-                  Show the tree's folder
-                </MenuItem>
-                )}
-              </MenuList>
-            </MenuPopover>
-          </Menu>
+          {moreMenu}
           <Tooltip content="Close this tree" relationship="label">
             <Button appearance="subtle" icon={<FolderOpenRegular />} onClick={onClose} />
           </Tooltip>
         </Toolbar>
       </header>
+      )}
       {error && (
         <MessageBar intent="error" className="banner">
           <MessageBarBody>{error}</MessageBarBody>
@@ -535,13 +594,15 @@ export function TreeScreen({
             onOpen={(id) => focusOn(id)}
             onExpand={toggleCollapse}
             onContext={(id, e) => {
-              setSelected(id);
+              // on a phone the profile would cover the whole screen behind the menu
+              if (!narrow) setSelected(id);
               setMenu({ id, x: e.clientX, y: e.clientY });
             }}
             onAdd={canEdit ? (relation) => selected != null && setAddReq({ relation, anchor: selected }) : undefined}
             onEditPartnership={canEdit ? setEditPartnership : undefined}
             onEditParents={canEdit ? setEditParents : undefined}
             canAddSibling={hasParents(selected)}
+            narrow={narrow}
           />
         ) : page === 'people' ? (
           <PeopleView data={data} selected={selected} onSelect={setSelected} onShowInTree={goTo} />
@@ -583,10 +644,13 @@ export function TreeScreen({
         )}
         {page === 'tree' && data.people.length > 0 && (
           <div className="status muted">
-            {notice ?? (selected != null && canEdit ? 'P parent · A partner · C child · S sibling · Del delete · right-click for more' : 'Drag to pan · scroll to zoom · double-click a person to show their family')}
+            {notice ?? (narrow ? (selected == null ? 'Pinch to zoom · tap a person · press and hold for more' : '') : selected != null && canEdit ? 'P parent · A partner · C child · S sibling · Del delete · right-click for more' : 'Drag to pan · scroll to zoom · double-click a person to show their family')}
           </div>
         )}
         {page !== 'tree' && notice && <div className="status muted">{notice}</div>}
+        {narrow && canEdit && page !== 'photos' && selected == null && (
+          <Button className="fab" appearance="primary" shape="circular" size="large" icon={<PersonAddRegular />} aria-label="Add person" onClick={() => setAddReq({ relation: 'none', anchor: null })} />
+        )}
         {dropTarget && <div className="drop-hint">Drop to add to {dropTarget}</div>}
       </div>
 
@@ -676,6 +740,7 @@ export function TreeScreen({
               {canEdit && (
                 <MenuItem
                   onClick={() => {
+                    setSelected(menuPerson.id);
                     setEditing(true);
                   }}
                 >

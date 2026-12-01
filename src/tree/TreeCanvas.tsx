@@ -21,7 +21,9 @@ interface Props {
   onSelect: (id: number | null) => void;
   onOpen: (id: number) => void;
   onExpand: (id: number) => void;
-  onContext?: (id: number, e: React.MouseEvent) => void;
+  onContext?: (id: number, at: { clientX: number; clientY: number }) => void;
+  /** phone layout: start zoomed in at the top, bigger touch targets */
+  narrow?: boolean;
   onAdd?: (relation: 'parent' | 'partner' | 'child' | 'sibling') => void;
   onEditPartnership?: (id: number) => void;
   onEditParents?: (child: number) => void;
@@ -49,6 +51,10 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
   const settle = useRef<number>(0);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+  const narrowRef = useRef(!!props.narrow);
+  narrowRef.current = !!props.narrow;
+  // press and hold on a phone = right-click
+  const hold = useRef<{ timer: number; x: number; y: number; fired: boolean; open?: () => void } | null>(null);
 
   const updateMini = (t: ZoomTransform) => {
     const host = hostRef.current;
@@ -97,6 +103,7 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
       .on('zoom', (e) => apply(e.transform));
     zoomRef.current = z;
     select(host).call(z);
+    select(host).on('dblclick.zoom', null); // double-tap opens a person's family instead
     const onResize = () => updateMini(tRef.current);
     window.addEventListener('resize', onResize);
     return () => {
@@ -148,6 +155,8 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
     const w = host.clientWidth || 800;
     const h = host.clientHeight || 600;
     const k = Math.min(1.1, (w - PAD * 2) / Math.max(1, L.width), (h - PAD * 2) / Math.max(1, L.height));
+    // on a phone a whole tree is unreadably small: start readable, at the top, centred
+    if (narrowRef.current && k < 0.5) return zoomIdentity.translate((w - L.width * 0.5) / 2, 24).scale(0.5);
     return zoomIdentity.translate((w - L.width * k) / 2, (h - L.height * k) / 2).scale(Math.max(0.04, k));
   };
 
@@ -215,8 +224,63 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
       <div
         ref={hostRef}
         className="tree-canvas"
-        onPointerDown={(e) => (down.current = { x: e.clientX, y: e.clientY })}
+        onPointerDown={(e) => {
+          down.current = { x: e.clientX, y: e.clientY };
+          if (e.pointerType !== 'mouse' && props.onContext) {
+            const id = personAt(e);
+            const { clientX, clientY } = e;
+            if (hold.current) clearTimeout(hold.current.timer);
+            hold.current = {
+              x: clientX,
+              y: clientY,
+              fired: false,
+              timer: window.setTimeout(() => {
+                if (id == null || !hold.current) return;
+                hold.current.fired = true;
+                navigator.vibrate?.(15);
+                // opened once the finger lifts: the click that follows would close it at once
+                hold.current.open = () => props.onContext?.(id, { clientX, clientY });
+              }, 550),
+            };
+          }
+        }}
+        onPointerMove={(e) => {
+          const h = hold.current;
+          if (h && !h.fired && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) {
+            clearTimeout(h.timer);
+            hold.current = null;
+          }
+        }}
+        onPointerUp={() => {
+          const h = hold.current;
+          if (h && !h.fired) {
+            clearTimeout(h.timer);
+            hold.current = null;
+          } else if (h?.open) {
+            // normally the click that follows opens it; in case no click comes:
+            const open = h.open;
+            h.timer = window.setTimeout(() => {
+              if (hold.current?.open === open) {
+                hold.current = null;
+                open();
+              }
+            }, 450);
+          }
+        }}
+        onPointerCancel={() => {
+          if (hold.current) clearTimeout(hold.current.timer);
+          hold.current = null;
+        }}
         onClick={(e) => {
+          const h = hold.current;
+          if (h?.fired) {
+            // the click after a press-and-hold: open its menu once this click is over
+            // (opened during the click, the menu would take the click as "outside" and close)
+            clearTimeout(h.timer);
+            hold.current = null;
+            if (h.open) setTimeout(h.open, 0);
+            return;
+          }
           const d = down.current;
           if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return; // that was a drag
           const t = e.target as Element;
@@ -244,7 +308,7 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
           <svg className="tree-svg" width={W} height={H} viewBox={`${-MARGIN} ${-MARGIN} ${W} ${H}`} style={{ left: -MARGIN, top: -MARGIN }}>
             <TreeDrawing layout={layout} people={props.people} selected={null} highlight={null} hidden={props.hidden} more={props.more} animate />
             {props.onAdd && props.selected != null && layout.byId.has(props.selected) && (
-              <Handles card={layout.byId.get(props.selected)!} sibling={!!props.canAddSibling} />
+              <Handles card={layout.byId.get(props.selected)!} sibling={!!props.canAddSibling} big={!!props.narrow} />
             )}
           </svg>
         </div>
@@ -262,20 +326,22 @@ export const TreeCanvas = forwardRef<CanvasHandle, Props>(function TreeCanvas(pr
   );
 });
 
-function Handles({ card, sibling }: { card: { x: number; y: number; w: number; h: number }; sibling: boolean }) {
+function Handles({ card, sibling, big }: { card: { x: number; y: number; w: number; h: number }; sibling: boolean; big: boolean }) {
+  const r = big ? 20 : 13;
+  const o = r + 8;
   const items: { rel: string; x: number; y: number; label: string }[] = [
-    { rel: 'parent', x: card.w / 2, y: -20, label: 'Add a parent' },
-    { rel: 'child', x: card.w / 2, y: card.h + 20, label: 'Add a child' },
-    { rel: 'partner', x: card.w + 20, y: card.h / 2, label: 'Add a partner' },
+    { rel: 'parent', x: card.w / 2, y: -o, label: 'Add a parent' },
+    { rel: 'child', x: card.w / 2, y: card.h + o, label: 'Add a child' },
+    { rel: 'partner', x: card.w + o, y: card.h / 2, label: 'Add a partner' },
   ];
-  if (sibling) items.push({ rel: 'sibling', x: -20, y: card.h / 2, label: 'Add a brother or sister' });
+  if (sibling) items.push({ rel: 'sibling', x: -o, y: card.h / 2, label: 'Add a brother or sister' });
   return (
     <g className="handles" style={{ transform: `translate(${card.x}px, ${card.y}px)` }}>
       {items.map((h) => (
         <g key={h.rel} className="handle" transform={`translate(${h.x} ${h.y})`} data-add={h.rel}>
           <title>{h.label}</title>
-          <circle r={13} />
-          <path d="M-5 0H5M0 -5V5" />
+          <circle r={r} />
+          <path d={big ? 'M-8 0H8M0 -8V8' : 'M-5 0H5M0 -5V5'} />
         </g>
       ))}
     </g>
